@@ -2429,6 +2429,10 @@
       const modal = document.getElementById('pokemonDetailModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      bodyEl.scrollTop = 0;
+      requestAnimationFrame(() => {
+        bodyEl.scrollTop = 0;
+      });
       loadPokemonFRLGMoves(p.id);
       loadPokemonExtraInfo(p.id);      
       updateBodyScrollLock();      
