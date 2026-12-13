@@ -43,6 +43,12 @@
       transform: translate3d(0, 0, 0);
       touch-action: pan-y;
     }
+
+    html.modal-open,
+    html.modal-open body {
+      overflow: hidden !important;
+      overscroll-behavior: none;
+    }
   </style>
 </head>
 <body class="min-h-[100dvh] flex flex-col">
@@ -276,7 +282,7 @@
   </main>
 
   <!-- Pokémon Detail Modal -->
-  <div id="pokemonDetailModal" style="padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));" class="fixed inset-0 z-50 hidden items-start justify-center bg-slate-900/60 backdrop-blur-sm pt-3 px-2 sm:pt-5 sm:px-4">
+  <div id="pokemonDetailModal" style="padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));" class="fixed inset-0 h-[100dvh] z-50 hidden items-start justify-center bg-slate-900/60 backdrop-blur-sm pt-3 px-2 sm:pt-5 sm:px-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-full">
       <div id="detailModalHeader" class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0"></div>
       <div id="detailModalBody" class="modal-scroll-area p-3.5 sm:p-5 space-y-4"></div>
@@ -284,7 +290,7 @@
   </div>
 
   <!-- Reference Hub Modal (特性効果 / タイプ相性 / 性格補正) -->
-  <div id="referenceHubModal" style="padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));" class="fixed inset-0 z-50 hidden items-start justify-center bg-slate-900/60 backdrop-blur-sm pt-3 px-2 sm:pt-5 sm:px-4">
+  <div id="referenceHubModal" style="padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));" class="fixed inset-0 h-[100dvh] z-50 hidden items-start justify-center bg-slate-900/60 backdrop-blur-sm pt-3 px-2 sm:pt-5 sm:px-4">
     <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-full">
       <!-- Top Bar & Reference Tabs -->
       <div class="bg-slate-900 text-white px-3.5 sm:px-4 pt-3 pb-2.5 shrink-0 space-y-2.5">
@@ -402,7 +408,7 @@
   </div>
 
   <!-- Move Hub Modal (わざマシン / 全ての技 / 教え技) -->
-  <div id="moveHubModal" style="padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));" class="fixed inset-0 z-50 hidden items-start justify-center bg-slate-900/60 backdrop-blur-sm pt-3 px-2 sm:pt-5 sm:px-4">
+  <div id="moveHubModal" style="padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));" class="fixed inset-0 h-[100dvh] z-50 hidden items-start justify-center bg-slate-900/60 backdrop-blur-sm pt-3 px-2 sm:pt-5 sm:px-4">
     <div class="bg-white rounded-2xl max-w-5xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-full">
       <!-- Top Bar & Move Tabs -->
       <div class="bg-slate-900 text-white px-3.5 sm:px-4 pt-3 pb-2.5 shrink-0 space-y-2.5">
@@ -2441,25 +2447,7 @@
       const m2 = document.getElementById('referenceHubModal');
       const m3 = document.getElementById('moveHubModal');
       const anyOpen = [m1, m2, m3].some(m => m && !m.classList.contains('hidden'));
-      if (anyOpen) {
-        if (document.body.style.position !== 'fixed') {
-          lockedScrollY = window.scrollY || window.pageYOffset || 0;
-          document.body.style.position = 'fixed';
-          document.body.style.top = `-${lockedScrollY}px`;
-          document.body.style.left = '0';
-          document.body.style.right = '0';
-          document.body.style.width = '100%';
-        }
-      } else {
-        if (document.body.style.position === 'fixed') {
-          document.body.style.position = '';
-          document.body.style.top = '';
-          document.body.style.left = '';
-          document.body.style.right = '';
-          document.body.style.width = '';
-          window.scrollTo(0, lockedScrollY);
-        }
-      }
+      document.documentElement.classList.toggle('modal-open', anyOpen);
     }
 
     function updateTypeButtons() {
