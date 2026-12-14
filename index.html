@@ -2,8 +2,14 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#1e293b" />
   <title>ポケモンFRLG 全国図鑑データベース（全386匹）</title>
+  <link id="appleTouchIconLink" rel="apple-touch-icon" sizes="180x180" href="" />
+  <link id="faviconIconLink" rel="icon" type="image/png" sizes="512x512" href="" />
+  <link id="webManifestLink" rel="manifest" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -54,7 +60,7 @@
 <body class="min-h-[100dvh] flex flex-col">
 
   <!-- Top Banner -->
-  <header class="bg-gradient-to-r from-red-600 via-slate-800 to-emerald-600 text-white shadow-md">
+  <header style="padding-top: env(safe-area-inset-top, 0px);" class="bg-gradient-to-r from-red-600 via-slate-800 to-emerald-600 text-white shadow-md">
     <div class="max-w-7xl mx-auto px-3.5 py-3 sm:px-4 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/15 border-2 border-white/40 flex items-center justify-center shrink-0">
@@ -243,7 +249,7 @@
   </section>
 
   <!-- Simple Scroll-to-Top Floating Button -->
-  <div style="bottom: calc(16px + env(safe-area-inset-bottom, 0px));" class="fixed right-4 z-40 pointer-events-none">
+  <div style="bottom: calc(28px + env(safe-area-inset-bottom, 0px));" class="fixed right-6 z-40 pointer-events-none">
     <button id="scrollTopBtn" type="button" aria-label="トップへ戻る" class="pointer-events-auto hidden items-center justify-center w-11 h-11 rounded-full bg-slate-900/90 hover:bg-slate-950 active:scale-95 text-white text-lg font-bold shadow-lg border border-white/20 transition">
       <span>↑</span>
     </button>
@@ -283,7 +289,7 @@
   </main>
 
   <!-- Pokémon Detail Modal -->
-  <div id="pokemonDetailModal" style="padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));" class="fixed inset-0 h-[100dvh] z-50 hidden items-start justify-center bg-slate-900/60 backdrop-blur-sm pt-3 px-2 sm:pt-5 sm:px-4">
+  <div id="pokemonDetailModal" style="padding-top: calc(12px + env(safe-area-inset-top, 0px)); padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));" class="fixed inset-0 min-h-[100dvh] z-50 hidden items-start justify-center bg-slate-900/60 backdrop-blur-sm px-2 sm:px-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-full">
       <div id="detailModalHeader" class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0"></div>
       <div id="detailModalBody" class="modal-scroll-area p-3.5 sm:p-5 space-y-4"></div>
@@ -291,7 +297,7 @@
   </div>
 
   <!-- Reference Hub Modal (特性効果 / タイプ相性 / 性格補正) -->
-  <div id="referenceHubModal" style="padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));" class="fixed inset-0 h-[100dvh] z-50 hidden items-start justify-center bg-slate-900/60 backdrop-blur-sm pt-3 px-2 sm:pt-5 sm:px-4">
+  <div id="referenceHubModal" style="padding-top: calc(12px + env(safe-area-inset-top, 0px)); padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));" class="fixed inset-0 min-h-[100dvh] z-50 hidden items-start justify-center bg-slate-900/60 backdrop-blur-sm px-2 sm:px-4">
     <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-full">
       <!-- Top Bar & Reference Tabs -->
       <div class="bg-slate-900 text-white px-3.5 sm:px-4 pt-3 pb-2.5 shrink-0 space-y-2.5">
@@ -412,7 +418,7 @@
   </div>
 
   <!-- Move Hub Modal (わざマシン / 全ての技 / 教え技) -->
-  <div id="moveHubModal" style="padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));" class="fixed inset-0 h-[100dvh] z-50 hidden items-start justify-center bg-slate-900/60 backdrop-blur-sm pt-3 px-2 sm:pt-5 sm:px-4">
+  <div id="moveHubModal" style="padding-top: calc(12px + env(safe-area-inset-top, 0px)); padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));" class="fixed inset-0 min-h-[100dvh] z-50 hidden items-start justify-center bg-slate-900/60 backdrop-blur-sm px-2 sm:px-4">
     <div class="bg-white rounded-2xl max-w-5xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-full">
       <!-- Top Bar & Move Tabs -->
       <div class="bg-slate-900 text-white px-3.5 sm:px-4 pt-3 pb-2.5 shrink-0 space-y-2.5">
@@ -506,7 +512,7 @@
         </div>
 
         <!-- Modal Scroll-to-Top Floating Button -->
-        <button id="moveHubScrollTopBtn" type="button" aria-label="モーダルのトップへ戻る" class="hidden items-center justify-center absolute bottom-2.5 right-2.5 z-20 w-11 h-11 rounded-full bg-slate-900/90 hover:bg-slate-950 active:scale-95 text-white text-lg font-bold shadow-lg border border-white/20 transition">
+        <button id="moveHubScrollTopBtn" type="button" aria-label="モーダルのトップへ戻る" class="hidden items-center justify-center absolute bottom-5 right-5 z-20 w-11 h-11 rounded-full bg-slate-900/90 hover:bg-slate-950 active:scale-95 text-white text-lg font-bold shadow-lg border border-white/20 transition">
           <span>↑</span>
         </button>
       </div>
@@ -3690,24 +3696,122 @@
       });
     }
 
+    function setupFrlgAppIcon() {
+      try {
+        const size = 512;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        // 左に赤（FireRed）、右に緑（LeafGreen）の背景グラデーション
+        const bgGrad = ctx.createLinearGradient(0, 0, size, 0);
+        bgGrad.addColorStop(0, '#dc2626');
+        bgGrad.addColorStop(0.46, '#b91c1c');
+        bgGrad.addColorStop(0.54, '#15803d');
+        bgGrad.addColorStop(1, '#16a34a');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, size, size);
+
+        // 中央のモンスターボール描画
+        const cx = size / 2;
+        const cy = size / 2;
+        const r = 165;
+
+        // ドロップシャドウ
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy + 10, r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.fill();
+        ctx.restore();
+
+        // 上半分（赤）
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, Math.PI, 0, false);
+        ctx.closePath();
+        ctx.fillStyle = '#ef4444';
+        ctx.fill();
+
+        // 下半分（白）
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI, false);
+        ctx.closePath();
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+
+        // 外枠の黒線
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.lineWidth = 22;
+        ctx.strokeStyle = '#0f172a';
+        ctx.stroke();
+
+        // 中央の横黒帯
+        ctx.beginPath();
+        ctx.moveTo(cx - r + 4, cy);
+        ctx.lineTo(cx + r - 4, cy);
+        ctx.lineWidth = 24;
+        ctx.strokeStyle = '#0f172a';
+        ctx.stroke();
+
+        // 中央ボタン外円（黒縁＋白）
+        ctx.beginPath();
+        ctx.arc(cx, cy, 48, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.lineWidth = 20;
+        ctx.strokeStyle = '#0f172a';
+        ctx.stroke();
+
+        // 中央ボタン内円
+        ctx.beginPath();
+        ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fill();
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = '#64748b';
+        ctx.stroke();
+
+        // 上部のハイライト光沢
+        ctx.beginPath();
+        ctx.ellipse(cx - 58, cy - 78, 34, 18, -Math.PI / 5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+        ctx.fill();
+
+        const dataUrl = canvas.toDataURL('image/png');
+        const appleLink = document.getElementById('appleTouchIconLink');
+        const favLink = document.getElementById('faviconIconLink');
+        if (appleLink) appleLink.href = dataUrl;
+        if (favLink) favLink.href = dataUrl;
+
+        // Android / Chrome ホーム画面追加用 Manifest 生成
+        const manifest = {
+          name: 'ポケモンFRLG 全国図鑑データベース',
+          short_name: 'FRLG図鑑',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#1e293b',
+          theme_color: '#1e293b',
+          icons: [{ src: dataUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
+        };
+        const manifestLink = document.getElementById('webManifestLink');
+        if (manifestLink) {
+          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          manifestLink.href = URL.createObjectURL(blob);
+        }
+      } catch (e) {}
+    }
+
     function bootApp() {
       try {
+        setupFrlgAppIcon();
         initControls();
         updateCaughtUI();
         renderPokemonList();
         window.focus();
         document.addEventListener('touchstart', () => {}, { passive: true });
-
-        ['searchInput', 'moveHubSearchInput', 'abilityDictSearch'].forEach(id => {
-          const el = document.getElementById(id);
-          if (!el) return;
-          el.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && !e.isComposing) {
-              e.preventDefault();
-              el.blur();
-            }
-          });
-        });
       } catch (err) {
         console.error('Pokedex initialization error:', err);
       }
