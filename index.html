@@ -3,13 +3,62 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#1e293b" />
   <title>ポケモンFRLG 全国図鑑データベース（全386匹）</title>
-  <link id="appleTouchIconLink" rel="apple-touch-icon" sizes="180x180" href="" />
-  <link id="faviconIconLink" rel="icon" type="image/png" sizes="512x512" href="" />
-  <link id="webManifestLink" rel="manifest" href="" />
+  <script>
+    (function() {
+      try {
+        var size = 512, c = document.createElement('canvas');
+        c.width = size; c.height = size;
+        var ctx = c.getContext('2d');
+        if (!ctx) return;
+        var g = ctx.createLinearGradient(0, 0, size, 0);
+        g.addColorStop(0, '#dc2626'); g.addColorStop(0.46, '#b91c1c');
+        g.addColorStop(0.54, '#15803d'); g.addColorStop(1, '#16a34a');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, size, size);
+        var cx = 256, cy = 256, r = 165;
+        ctx.beginPath(); ctx.arc(cx, cy + 10, r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(15,23,42,0.35)'; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, 0); ctx.fillStyle = '#ef4444'; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI); ctx.fillStyle = '#fff'; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.lineWidth = 22; ctx.strokeStyle = '#0f172a'; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - r + 4, cy); ctx.lineTo(cx + r - 4, cy);
+        ctx.lineWidth = 24; ctx.strokeStyle = '#0f172a'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 48, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 20; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+        ctx.fillStyle = '#f8fafc'; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = '#64748b'; ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(cx - 58, cy - 78, 34, 18, -Math.PI / 5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.38)'; ctx.fill();
+        var url = c.toDataURL('image/png');
+        var addLink = function(rel, extra) {
+          var l = document.createElement('link');
+          l.rel = rel; l.href = url;
+          Object.assign(l, extra || {});
+          document.head.appendChild(l);
+        };
+        addLink('apple-touch-icon', { sizes: '180x180' });
+        addLink('icon', { type: 'image/png', sizes: '512x512' });
+        var manifest = {
+          name: 'ポケモンFRLG 全国図鑑データベース',
+          short_name: 'FRLG図鑑',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#1e293b',
+          theme_color: '#1e293b',
+          icons: [{ src: url, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
+        };
+        var blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        var ml = document.createElement('link');
+        ml.rel = 'manifest'; ml.href = URL.createObjectURL(blob);
+        document.head.appendChild(ml);
+      } catch (e) {}
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1402,73 +1451,104 @@
       return false;
     }
 
-    async function fetchMoveDetailJa(slug, url) {
-      if (MOVE_JA_CACHE[slug]) return MOVE_JA_CACHE[slug];
-      try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        const names = Array.isArray(data.names) ? data.names : [];
-        const jaObj = names.find(n => n.language && (n.language.name === 'ja-Hrkt' || n.language.name === 'ja'));
-        const jaName = jaObj ? jaObj.name : (BUILTIN_MOVES_DATA[slug] ? BUILTIN_MOVES_DATA[slug].name : slug);
-        const jaType = EN_TYPE_TO_JA[data.type && data.type.name] || 'ノーマル';
-        const dmgClass = data.damage_class && data.damage_class.name;
-        const cat = dmgClass === 'status' ? '変' : (PHYS_TYPES_GEN3.has(jaType) ? '物' : '特');
+    const MOVE_INFLIGHT_PROMISES = {};
 
-        const isOhko = OHKO_MOVES_SET.has(slug) || (data.meta && data.meta.category && data.meta.category.name === 'ohko');
-        const powerVal = isOhko ? '一撃' : (data.power !== null && data.power !== undefined ? data.power : '--');
-        const isContact = inferGen3Contact(slug, cat);
-
-        const flavorEntries = Array.isArray(data.flavor_text_entries) ? data.flavor_text_entries : [];
-        // 「この技は 使えません」などの廃止技メッセージを除外（漢字表記「使えません」・ひらがな表記「つかえません」両対応）
-        const validJaFlavors = flavorEntries.filter(f =>
-          f.language &&
-          (f.language.name === 'ja-Hrkt' || f.language.name === 'ja') &&
-          f.flavor_text &&
-          !f.flavor_text.includes('使えません') &&
-          !f.flavor_text.includes('つかえません')
-        );
-
-        // 第3世代のテキスト優先 → なければ廃止前の最新世代（USUM→SM→ORAS→XY）のテキストを取得
-        const verPriority = [
-          'firered-leafgreen', 'emerald', 'ruby-sapphire',
-          'ultra-sun-ultra-moon', 'sun-moon',
-          'omega-ruby-alpha-sapphire', 'x-y'
-        ];
-        let preferred = null;
-        for (const vgName of verPriority) {
-          preferred = validJaFlavors.find(f => f.version_group && f.version_group.name === vgName);
-          if (preferred) break;
+    async function fetchMoveDetailJa(slug, url, { requireLearners = false } = {}) {
+      if (MOVE_JA_CACHE[slug]) {
+        if (!requireLearners || (MOVE_JA_CACHE[slug].learnedBy && MOVE_JA_CACHE[slug].learnedBy.length > 0)) {
+          return MOVE_JA_CACHE[slug];
         }
-        if (!preferred) {
-          preferred = validJaFlavors.at(-1);
-        }
-
-        // 内蔵のFRLG専用説明文がある技（めざめるパワー等）は内蔵文を優先
-        const desc = BUILTIN_MOVES_DATA[slug]
-          ? BUILTIN_MOVES_DATA[slug].desc
-          : (preferred ? preferred.flavor_text.replace(/\s+/g, ' ').trim() : 'FRLG（第3世代）の技データ');
-
-        const info = {
-          id: data.id || 9999,
-          slug, url, name: jaName, type: jaType, cat,
-          isContact,
-          isOhko,
-          power: powerVal,
-          acc: data.accuracy !== null && data.accuracy !== undefined ? data.accuracy : '--',
-          pp: data.pp !== null && data.pp !== undefined ? data.pp : '--',
-          desc,
-          learnedBy: Array.isArray(data.learned_by_pokemon) ? data.learned_by_pokemon : []
-        };
-        MOVE_JA_CACHE[slug] = info;
-        return info;
-      } catch (e) {
-        if (BUILTIN_MOVES_DATA[slug]) {
-          const b = BUILTIN_MOVES_DATA[slug];
-          return { slug, url, ...b, isContact: inferGen3Contact(slug, b.cat), isOhko: OHKO_MOVES_SET.has(slug), learnedBy: [] };
-        }
-        return { slug, url, name: slug, type: 'ノーマル', cat: '変', isContact: false, isOhko: false, power: '--', acc: '--', pp: '--', desc: '技詳細を取得できませんでした', learnedBy: [] };
       }
+      // 内蔵データがある技は通信せず即座に返却（図鑑絞り込み時のみAPIから習得者を取得）
+      if (!requireLearners && BUILTIN_MOVES_DATA[slug]) {
+        const b = BUILTIN_MOVES_DATA[slug];
+        const builtInfo = {
+          id: Object.keys(BUILTIN_MOVES_DATA).indexOf(slug) + 1,
+          slug,
+          url: url || ('https://pokeapi.co' + '/api/v2/move/' + slug),
+          ...b,
+          isContact: inferGen3Contact(slug, b.cat),
+          isOhko: OHKO_MOVES_SET.has(slug),
+          learnedBy: []
+        };
+        MOVE_JA_CACHE[slug] = builtInfo;
+        return builtInfo;
+      }
+
+      const cacheKey = slug + (requireLearners ? ':full' : '');
+      if (MOVE_INFLIGHT_PROMISES[cacheKey]) return MOVE_INFLIGHT_PROMISES[cacheKey];
+
+      MOVE_INFLIGHT_PROMISES[cacheKey] = (async () => {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          const names = Array.isArray(data.names) ? data.names : [];
+          const jaObj = names.find(n => n.language && (n.language.name === 'ja-Hrkt' || n.language.name === 'ja'));
+          const jaName = jaObj ? jaObj.name : (BUILTIN_MOVES_DATA[slug] ? BUILTIN_MOVES_DATA[slug].name : slug);
+          const jaType = EN_TYPE_TO_JA[data.type && data.type.name] || 'ノーマル';
+          const dmgClass = data.damage_class && data.damage_class.name;
+          const cat = dmgClass === 'status' ? '変' : (PHYS_TYPES_GEN3.has(jaType) ? '物' : '特');
+
+          const isOhko = OHKO_MOVES_SET.has(slug) || (data.meta && data.meta.category && data.meta.category.name === 'ohko');
+          const powerVal = isOhko ? '一撃' : (data.power !== null && data.power !== undefined ? data.power : '--');
+          const isContact = inferGen3Contact(slug, cat);
+
+          const flavorEntries = Array.isArray(data.flavor_text_entries) ? data.flavor_text_entries : [];
+          // 「この技は 使えません」などの廃止技メッセージを除外（漢字表記「使えません」・ひらがな表記「つかえません」両対応）
+          const validJaFlavors = flavorEntries.filter(f =>
+            f.language &&
+            (f.language.name === 'ja-Hrkt' || f.language.name === 'ja') &&
+            f.flavor_text &&
+            !f.flavor_text.includes('使えません') &&
+            !f.flavor_text.includes('つかえません')
+          );
+
+          // 第3世代のテキスト優先 → なければ廃止前の最新世代（USUM→SM→ORAS→XY）のテキストを取得
+          const verPriority = [
+            'firered-leafgreen', 'emerald', 'ruby-sapphire',
+            'ultra-sun-ultra-moon', 'sun-moon',
+            'omega-ruby-alpha-sapphire', 'x-y'
+          ];
+          let preferred = null;
+          for (const vgName of verPriority) {
+            preferred = validJaFlavors.find(f => f.version_group && f.version_group.name === vgName);
+            if (preferred) break;
+          }
+          if (!preferred) {
+            preferred = validJaFlavors.at(-1);
+          }
+
+          // 内蔵のFRLG専用説明文がある技（めざめるパワー等）は内蔵文を優先
+          const desc = BUILTIN_MOVES_DATA[slug]
+            ? BUILTIN_MOVES_DATA[slug].desc
+            : (preferred ? preferred.flavor_text.replace(/\s+/g, ' ').trim() : 'FRLG（第3世代）の技データ');
+
+          const info = {
+            id: data.id || 9999,
+            slug, url, name: jaName, type: jaType, cat,
+            isContact,
+            isOhko,
+            power: powerVal,
+            acc: data.accuracy !== null && data.accuracy !== undefined ? data.accuracy : '--',
+            pp: data.pp !== null && data.pp !== undefined ? data.pp : '--',
+            desc,
+            learnedBy: Array.isArray(data.learned_by_pokemon) ? data.learned_by_pokemon : []
+          };
+          MOVE_JA_CACHE[slug] = info;
+          return info;
+        } catch (e) {
+          if (BUILTIN_MOVES_DATA[slug]) {
+            const b = BUILTIN_MOVES_DATA[slug];
+            return { slug, url, ...b, isContact: inferGen3Contact(slug, b.cat), isOhko: OHKO_MOVES_SET.has(slug), learnedBy: [] };
+          }
+          return { slug, url, name: slug, type: 'ノーマル', cat: '変', isContact: false, isOhko: false, power: '--', acc: '--', pp: '--', desc: '技詳細を取得できませんでした', learnedBy: [] };
+        } finally {
+          delete MOVE_INFLIGHT_PROMISES[cacheKey];
+        }
+      })();
+
+      return MOVE_INFLIGHT_PROMISES[cacheKey];
     }
 
     function renderCatBadgeShort(cat) {
@@ -1779,15 +1859,15 @@
         const res = await fetch(apiUrl);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
-        const levelUpRaw = new Array();
-        const machineRaw = new Array();
-        const tutorRaw = new Array();
-        const eggRaw = new Array();
+        const levelUpRaw = [];
+        const machineRaw = [];
+        const tutorRaw = [];
+        const eggRaw = [];
 
-        (Array.isArray(data.moves) ? data.moves : new Array()).forEach(m => {
+        (Array.isArray(data.moves) ? data.moves : []).forEach(m => {
           const slug = m.move.name;
           const url = m.move.url;
-          const details = Array.isArray(m.version_group_details) ? m.version_group_details : new Array();
+          const details = Array.isArray(m.version_group_details) ? m.version_group_details : [];
           let vg = details.filter(d => d.version_group.name === 'firered-leafgreen');
           if (vg.length === 0) vg = details.filter(d => d.version_group.name === 'emerald' || d.version_group.name === 'ruby-sapphire');
 
@@ -1892,7 +1972,7 @@
           '</div>',
           '<div class="pt-2 border-t border-slate-200/80">',
             '<div class="text-[11px] font-black text-violet-900 mb-1.5 flex items-center justify-between flex-wrap gap-1">',
-              `<span>■ 教え技・NPC技教え（${(tutorMoves || new Array()).length}種）</span>`,
+              `<span>■ 教え技・NPC技教え（${(tutorMoves || []).length}種）</span>`,
               '<span class="text-[9px] font-normal text-slate-500">タップで説明＆NPC場所</span>',
             '</div>',
             `<div class="grid grid-cols-1 sm:grid-cols-2 items-start gap-1.5">${tutorHtml}</div>`,
@@ -2447,9 +2527,6 @@
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       bodyEl.scrollTop = 0;
-      requestAnimationFrame(() => {
-        bodyEl.scrollTop = 0;
-      });
       loadPokemonFRLGMoves(p.id);
       loadPokemonExtraInfo(p.id);      
       updateBodyScrollLock();      
@@ -2462,7 +2539,6 @@
       updateBodyScrollLock();
     }
 
-    let lockedScrollY = 0;
     function updateBodyScrollLock() {
       const m1 = document.getElementById('pokemonDetailModal');
       const m2 = document.getElementById('referenceHubModal');
@@ -2563,14 +2639,25 @@
         const q = normalizeJaText(queryStr.trim());
         if (!q || q.length < 2) return;
 
+        // 全技カタログ（354種）が未ロードなら先に取得して検索候補に含める
+        if (!allGen3MovesLoaded && allGen3MovesList.length === 0) {
+          await initMoveHubData();
+        }
+
+        const candidateMap = new Map();
+        Object.entries(BUILTIN_MOVES_DATA).forEach(([slug, b]) => candidateMap.set(slug, b.name));
+        allGen3MovesList.forEach(m => candidateMap.set(m.slug, m.name));
+        Object.values(MOVE_JA_CACHE).forEach(m => candidateMap.set(m.slug, m.name));
+
         const targetSlugs = [];
-        Object.entries(BUILTIN_MOVES_DATA).forEach(([slug, b]) => {
-          if (normalizeJaText(b.name).includes(q) && (!MOVE_JA_CACHE[slug] || !MOVE_JA_CACHE[slug].learnedBy || MOVE_JA_CACHE[slug].learnedBy.length === 0)) {
+        candidateMap.forEach((name, slug) => {
+          if (normalizeJaText(name).includes(q) && (!MOVE_JA_CACHE[slug] || !MOVE_JA_CACHE[slug].learnedBy || MOVE_JA_CACHE[slug].learnedBy.length === 0)) {
             targetSlugs.push(slug);
           }
         });
-        if (targetSlugs.length > 0 && targetSlugs.length <= 8) {
-          await Promise.all(targetSlugs.map(s => fetchMoveDetailJa(s, 'https://pokeapi.co' + '/api/v2/move/' + s)));
+
+        if (targetSlugs.length > 0 && targetSlugs.length <= 12) {
+          await Promise.all(targetSlugs.map(s => fetchMoveDetailJa(s, 'https://pokeapi.co' + '/api/v2/move/' + s, { requireLearners: true })));
           if (normalizeJaText(state.search.trim()) === q) renderPokemonList();
         }
       }
@@ -3211,7 +3298,24 @@
       }
 
       // Move Hub Modal 【4-2】
+      const GEN3_MOVES_STORAGE_KEY = 'frlg_gen3_all_moves_cache_v1';
+
       async function initMoveHubData() {
+        // 1. ブラウザ保存キャッシュがあれば即座に展開（0ms表示）
+        if (!allGen3MovesLoaded) {
+          try {
+            const cachedJson = SafeStorage.get(GEN3_MOVES_STORAGE_KEY);
+            if (cachedJson) {
+              const parsed = JSON.parse(cachedJson);
+              if (Array.isArray(parsed) && parsed.length >= 300) {
+                allGen3MovesList = parsed;
+                parsed.forEach(m => { MOVE_JA_CACHE[m.slug] = m; });
+                allGen3MovesLoaded = true;
+              }
+            }
+          } catch (e) {}
+        }
+
         renderMoveHubList();
         if (allGen3MovesLoaded) return;
         allGen3MovesLoaded = true;
@@ -3220,11 +3324,12 @@
           const res = await fetch('https://pokeapi.co' + '/api/v2/move?limit=354');
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const data = await res.json();
-          const results = Array.isArray(data.results) ? data.results : new Array();
+          const results = Array.isArray(data.results) ? data.results : [];
 
-          allGen3MovesList = new Array();
-          for (let i = 0; i < results.length; i += 30) {
-            const chunk = results.slice(i, i + 30);
+          allGen3MovesList = [];
+          const CHUNK_SIZE = 60;
+          for (let i = 0; i < results.length; i += CHUNK_SIZE) {
+            const chunk = results.slice(i, i + CHUNK_SIZE);
             const resChunk = await Promise.all(chunk.map(async (r, idx) => {
               const info = await fetchMoveDetailJa(r.name, r.url);
               return { id: i + idx + 1, ...info };
@@ -3232,6 +3337,12 @@
             allGen3MovesList.push(...resChunk);
             if (activeMoveTab === 'all') renderMoveHubList();
           }
+
+          // 次回以降のために軽量データを永続キャッシュ
+          try {
+            const slimList = allGen3MovesList.map(({ learnedBy, ...rest }) => rest);
+            SafeStorage.set(GEN3_MOVES_STORAGE_KEY, JSON.stringify(slimList));
+          } catch (e) {}
         } catch (e) {
           allGen3MovesLoaded = false;
           allGen3MovesList = Object.entries(BUILTIN_MOVES_DATA).map(([slug, info], idx) => ({
@@ -3239,7 +3350,7 @@
             slug,
             url: 'https://pokeapi.co' + '/api/v2/move/' + slug,
             ...info,
-            learnedBy: new Array()
+            learnedBy: []
           }));
           if (activeMoveTab === 'all') renderMoveHubList();
         }
@@ -3254,9 +3365,6 @@
             || (BUILTIN_MOVES_DATA[slug] ? { slug, url: 'https://pokeapi.co' + '/api/v2/move/' + slug, ...BUILTIN_MOVES_DATA[slug] } : null);
           checkedMoveItem = found;
         }
-        document.querySelectorAll('#moveHubListContainer input[type="checkbox"]').forEach(cb => {
-          cb.checked = checkedMoveItem && cb.dataset.moveslug === checkedMoveItem.slug;
-        });
         const applyBtn = document.getElementById('applyMoveFilterToDexBtn');
         applyBtn.disabled = !checkedMoveItem;
         renderMoveHubList();
@@ -3314,11 +3422,11 @@
 
         let targetMove = checkedMoveItem;
         if (!targetMove.learnedBy || targetMove.learnedBy.length === 0) {
-          targetMove = await fetchMoveDetailJa(targetMove.slug, targetMove.url || ('https://pokeapi.co' + '/api/v2/move/' + targetMove.slug));
+          targetMove = await fetchMoveDetailJa(targetMove.slug, targetMove.url || ('https://pokeapi.co' + '/api/v2/move/' + targetMove.slug), { requireLearners: true });
         }
 
         const learnerIds = new Set();
-        (targetMove.learnedBy || new Array()).forEach(pObj => {
+        (targetMove.learnedBy || []).forEach(pObj => {
           const m = (pObj.url || '').match(/\/pokemon\/(\d+)\//);
           if (m) {
             const pid = Number(m.at(1));
@@ -3686,13 +3794,7 @@
       }
 
       scrollTopBtn.addEventListener('click', () => {
-        const topEl = document.querySelector('header');
-        if (topEl && topEl.scrollIntoView) {
-          topEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        document.documentElement.scrollTop = 0;
-        document.body.scrollTop = 0;
       });
     }
 
@@ -3806,12 +3908,22 @@
 
     function bootApp() {
       try {
-        setupFrlgAppIcon();
         initControls();
         updateCaughtUI();
         renderPokemonList();
         window.focus();
         document.addEventListener('touchstart', () => {}, { passive: true });
+
+        ['searchInput', 'moveHubSearchInput', 'abilityDictSearch'].forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.isComposing) {
+              e.preventDefault();
+              el.blur();
+            }
+          });
+        });
       } catch (err) {
         console.error('Pokedex initialization error:', err);
       }
